@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>College Attendance System</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      padding: 0;
+      margin: 0;
+      background: linear-gradient(to right, #667eea, #764ba2);
+      color: #333;
+    }
+    header {
+      background: white;
+      padding: 20px;
+      text-align: center;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    h1 {
+      margin: 0;
+      color: #333;
+    }
+    .container {
+      max-width: 800px;
+      margin: 30px auto;
+      padding: 20px;
+      background: white;
+      border-radius: 15px;
+      box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+    }
+    .panel {
+      margin-bottom: 30px;
+    }
+    .student {
+      display: flex;
+      justify-content: space-between;
+      margin: 10px 0;
+      padding: 10px;
+      background: #f0f0f0;
+      border-radius: 5px;
+    }
+    .btn {
+      padding: 10px 15px;
+      cursor: pointer;
+      background: #4CAF50;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      margin-top: 10px;
+    }
+    .btn:hover {
+      background: #45a049;
+    }
+    input[type="text"] {
+      width: 100%;
+      padding: 10px;
+      margin-top: 10px;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+    }
+    #loginPanel {
+      margin-bottom: 30px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>College Attendance System</h1>
+  </header>
+  <div class="container">
+    <div id="loginPanel">
+      <h2>Login</h2>
+      <select id="role">
+        <option value="admin">Admin</option>
+        <option value="student">Student</option>
+      </select>
+      <input type="text" id="username" placeholder="Enter your name..." />
+      <button class="btn" onclick="login()">Login</button>
+    </div>
+
+    <div class="panel" id="adminPanel" style="display: none;">
+      <h2>Admin Panel - Mark Attendance</h2>
+      <input type="date" id="attendanceDate" />
+      <div id="studentList"></div>
+      <button class="btn" onclick="saveAttendance()">Save Attendance</button>
+      <button class="btn" onclick="exportCSV()">Export to Excel</button>
+    </div>
+
+    <div class="panel" id="studentPanel" style="display: none;">
+      <h2>Student Panel - View Attendance</h2>
+      <button class="btn" onclick="checkAttendance()">Check My Attendance</button>
+      <ul id="attendanceHistory"></ul>
+    </div>
+  </div>
+
+  <script>
+    const students = ["Aman", "Priya", "Badal", "Simran", "Ravi"];
+    let currentUser = "";
+    let attendanceRecords = JSON.parse(localStorage.getItem("attendanceRecords")) || {};
+
+    function login() {
+      const role = document.getElementById("role").value;
+      const name = document.getElementById("username").value.trim();
+      if (!name) return alert("Please enter a name.");
+      currentUser = name;
+
+      document.getElementById("loginPanel").style.display = "none";
+      if (role === "admin") {
+        document.getElementById("adminPanel").style.display = "block";
+        renderStudentList();
+      } else {
+        document.getElementById("studentPanel").style.display = "block";
+      }
+    }
+
+    function renderStudentList() {
+      const container = document.getElementById("studentList");
+      container.innerHTML = "";
+      students.forEach(name => {
+        const div = document.createElement("div");
+        div.className = "student";
+        div.innerHTML = `
+          <span>${name}</span>
+          <input type="checkbox" id="${name}" />
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    function saveAttendance() {
+      const date = document.getElementById("attendanceDate").value;
+      if (!date) return alert("Please select a date.");
+      attendanceRecords[date] = {};
+      students.forEach(name => {
+        const checked = document.getElementById(name).checked;
+        attendanceRecords[date][name] = checked ? "Present" : "Absent";
+      });
+      localStorage.setItem("attendanceRecords", JSON.stringify(attendanceRecords));
+      alert("Attendance saved for " + date);
+    }
+
+    function checkAttendance() {
+      const history = document.getElementById("attendanceHistory");
+      history.innerHTML = "";
+      for (const date in attendanceRecords) {
+        const status = attendanceRecords[date][currentUser];
+        if (status) {
+          const li = document.createElement("li");
+          li.textContent = `${date}: ${status}`;
+          history.appendChild(li);
+        }
+      }
+    }
+
+    function exportCSV() {
+      let csv = "Date,Name,Status\n";
+      for (const date in attendanceRecords) {
+        for (const name in attendanceRecords[date]) {
+          csv += `${date},${name},${attendanceRecords[date][name]}\n`;
+        }
+      }
+      const blob = new Blob([csv], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "attendance.csv";
+      a.click();
+    }
+  </script>
+</body>
+</html>
